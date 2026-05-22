@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Sorting — Diversidade em Equipes Criativas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1814;
+    --ink-light: #6b6760;
+    --ink-faint: #c8c5bf;
+    --paper: #f7f4ef;
+    --paper-dark: #ede9e2;
+    --accent: #c94a2a;
+    --accent-light: #f5ede9;
+    --border: #ddd9d2;
+    --card-bg: #ffffff;
+    --slot-bg: #f0ece5;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .header {
+    max-width: 760px;
+    margin: 0 auto 3rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+  }
+
+  .label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 0.75rem;
+  }
+
+  .instruction {
+    font-size: 15px;
+    color: var(--ink-light);
+    line-height: 1.6;
+    max-width: 560px;
+  }
+
+  .main {
+    max-width: 760px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (max-width: 600px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 1rem;
+  }
+
+  /* CARDS POOL */
+  .pool {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 60px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card:active { cursor: grabbing; }
+
+  .card.dragging {
+    opacity: 0.4;
+    transform: scale(0.97);
+  }
+
+  .card.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .card-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .card:hover .card-dot { opacity: 1; }
+
+  .card-text {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .card-sub {
+    font-size: 11px;
+    color: var(--ink-light);
+    margin-top: 2px;
+  }
+
+  /* RANKING */
+  .ranking {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+  }
+
+  .slot-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--ink-faint);
+    width: 24px;
+    flex-shrink: 0;
+    text-align: center;
+    transition: color 0.2s;
+  }
+
+  .slot.filled .slot-number { color: var(--accent); }
+
+  .slot-drop {
+    flex: 1;
+    min-height: 52px;
+    border: 1.5px dashed var(--border);
+    border-radius: 6px;
+    background: var(--slot-bg);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+
+  .slot-drop.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .slot-drop .placeholder {
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-style: italic;
+    pointer-events: none;
+  }
+
+  .slot-drop .card {
+    width: 100%;
+    margin: 0;
+    border: none;
+    background: transparent;
+    padding: 8px 4px;
+  }
+
+  .slot-drop .card .card-dot { display: none; }
+
+  /* NOTES */
+  .notes-section {
+    max-width: 760px;
+    margin: 2.5rem auto 0;
+    border-top: 1px solid var(--border);
+    padding-top: 2rem;
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 600px) {
+    .notes-grid { grid-template-columns: 1fr; }
+  }
+
+  .note-field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 6px;
+  }
+
+  .note-field textarea {
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    resize: vertical;
+    min-height: 80px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .note-field textarea:focus { border-color: var(--accent); }
+  .note-field textarea::placeholder { color: var(--ink-faint); }
+
+  /* RESET */
+  .reset-btn {
+    margin-top: 2rem;
+    display: block;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--ink-light);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .empty-note {
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-style: italic;
+    padding: 8px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <p class="label">ELISAVA Madrid 2026</p>
+  <h1>Que tipo de diversidade mais agrega<br>valor estratégico e criativo?</h1>
+  <p class="instruction">Ordene os cartões abaixo de 1 (mais valioso) a 8 (menos valioso) para uma equipe criativa de alta performance. Não há respostas certas ou erradas — interessa a sua perspectiva.</p>
+</div>
+
+<div class="main">
+  <div>
+    <p class="section-title">Cartões disponíveis</p>
+    <div class="pool" id="pool">
+      <div class="card" draggable="true" data-id="geracional">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade geracional</div>
+          <div class="card-sub">Diferentes idades e contextos históricos</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="genero">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade de gênero</div>
+          <div class="card-sub">Diferentes identidades de gênero</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="sexualidade">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade de orientação sexual</div>
+          <div class="card-sub">Diferentes orientações e identidades</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="nacionalidade">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade de nacionalidade</div>
+          <div class="card-sub">Culturas e origens geográficas</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="formacao">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade de formação</div>
+          <div class="card-sub">Áreas de estudo e background acadêmico</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="experiencia">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade de experiência</div>
+          <div class="card-sub">Anos de prática e setores trabalhados</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="personalidade">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Diversidade de personalidade</div>
+          <div class="card-sub">Perfis comportamentais e estilos cognitivos</div>
+        </div>
+      </div>
+      <div class="card" draggable="true" data-id="estilo">
+        <div class="card-dot"></div>
+        <div>
+          <div class="card-text">Estilo de trabalho</div>
+          <div class="card-sub">Formas de organizar, colaborar e entregar</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="section-title">Ranking — do mais ao menos valioso</p>
+    <div class="ranking" id="ranking">
+      <div class="slot" data-slot="1">
+        <span class="slot-number">1</span>
+        <div class="slot-drop" data-slot="1"><span class="placeholder">mais valioso</span></div>
+      </div>
+      <div class="slot" data-slot="2">
+        <span class="slot-number">2</span>
+        <div class="slot-drop" data-slot="2"><span class="placeholder">arraste aqui</span></div>
+      </div>
+      <div class="slot" data-slot="3">
+        <span class="slot-number">3</span>
+        <div class="slot-drop" data-slot="3"><span class="placeholder">arraste aqui</span></div>
+      </div>
+      <div class="slot" data-slot="4">
+        <span class="slot-number">4</span>
+        <div class="slot-drop" data-slot="4"><span class="placeholder">arraste aqui</span></div>
+      </div>
+      <div class="slot" data-slot="5">
+        <span class="slot-number">5</span>
+        <div class="slot-drop" data-slot="5"><span class="placeholder">arraste aqui</span></div>
+      </div>
+      <div class="slot" data-slot="6">
+        <span class="slot-number">6</span>
+        <div class="slot-drop" data-slot="6"><span class="placeholder">arraste aqui</span></div>
+      </div>
+      <div class="slot" data-slot="7">
+        <span class="slot-number">7</span>
+        <div class="slot-drop" data-slot="7"><span class="placeholder">arraste aqui</span></div>
+      </div>
+      <div class="slot" data-slot="8">
+        <span class="slot-number">8</span>
+        <div class="slot-drop" data-slot="8"><span class="placeholder">menos valioso</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="max-width: 760px; margin: 2rem auto 0; text-align: left;">
+  <button class="reset-btn" onclick="resetAll()">↺ Reiniciar para próxima entrevista</button>
+</div>
+
+<script>
+  let draggedCard = null;
+  let dragSource = null;
+
+  function initDrag() {
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('dragstart', e => {
+        draggedCard = card;
+        dragSource = card.parentElement;
+        setTimeout(() => card.classList.add('dragging'), 0);
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        draggedCard = null;
+        dragSource = null;
+      });
+    });
+
+    document.querySelectorAll('.slot-drop').forEach(slot => {
+      slot.addEventListener('dragover', e => {
+        e.preventDefault();
+        slot.classList.add('drag-over');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+      slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('drag-over');
+        if (!draggedCard) return;
+
+        const existingCard = slot.querySelector('.card');
+
+        if (existingCard && dragSource) {
+          const ph = slot.querySelector('.placeholder');
+          if (dragSource.classList.contains('slot-drop')) {
+            dragSource.innerHTML = '';
+            dragSource.appendChild(existingCard);
+            addPlaceholderIfEmpty(dragSource);
+          } else {
+            dragSource.appendChild(existingCard);
+          }
+        }
+
+        const ph = slot.querySelector('.placeholder');
+        if (ph) ph.remove();
+        slot.appendChild(draggedCard);
+        updateSlotStates();
+      });
+    });
+
+    document.getElementById('pool').addEventListener('dragover', e => {
+      e.preventDefault();
+      document.getElementById('pool').classList.add('drag-over');
+    });
+    document.getElementById('pool').addEventListener('dragleave', () => {
+      document.getElementById('pool').classList.remove('drag-over');
+    });
+    document.getElementById('pool').addEventListener('drop', e => {
+      e.preventDefault();
+      document.getElementById('pool').classList.remove('drag-over');
+      if (!draggedCard || dragSource === document.getElementById('pool')) return;
+      if (dragSource && dragSource.classList.contains('slot-drop')) {
+        dragSource.innerHTML = '';
+        addPlaceholderIfEmpty(dragSource);
+      }
+      document.getElementById('pool').appendChild(draggedCard);
+      updateSlotStates();
+    });
+  }
+
+  function addPlaceholderIfEmpty(slot) {
+    if (!slot.querySelector('.card')) {
+      const slotNum = slot.dataset.slot;
+      const ph = document.createElement('span');
+      ph.className = 'placeholder';
+      const labels = { '1': 'mais valioso', '8': 'menos valioso' };
+      ph.textContent = labels[slotNum] || 'arraste aqui';
+      slot.appendChild(ph);
+    }
+    updateSlotStates();
+  }
+
+  function updateSlotStates() {
+    document.querySelectorAll('.slot').forEach(slot => {
+      const drop = slot.querySelector('.slot-drop');
+      const hasCard = drop && drop.querySelector('.card');
+      slot.classList.toggle('filled', !!hasCard);
+    });
+  }
+
+  function resetAll() {
+    const pool = document.getElementById('pool');
+    document.querySelectorAll('.slot-drop').forEach(slot => {
+      const card = slot.querySelector('.card');
+      if (card) {
+        slot.innerHTML = '';
+        const slotNum = slot.dataset.slot;
+        const ph = document.createElement('span');
+        ph.className = 'placeholder';
+        const labels = { '1': 'mais valioso', '8': 'menos valioso' };
+        ph.textContent = labels[slotNum] || 'arraste aqui';
+        slot.appendChild(ph);
+        pool.appendChild(card);
+      }
+    });
+    updateSlotStates();
+    initDrag();
+  }
+
+  initDrag();
+</script>
+</body>
+</html>
